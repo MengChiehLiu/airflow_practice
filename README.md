@@ -104,7 +104,9 @@ docker compose exec airflow-scheduler airflow dags reserialize
 
 - `airflow-init` 會建立 Airflow metadata、登入帳號，並建好 `logs/`、`output/` 的寫入權限；`sql/init.sql` 建立 `warehouse` 的資料表。
 - `reserialize` 讓 Airflow 立刻載入 DAG，避免剛啟動時 backfill 找不到 DAG。
-- Airflow UI：http://localhost:8080（airflow / airflow）。
+- Airflow UI：http://localhost:8080
+    - account: airflow
+    - password: airflow
 
 ### 每日排程
 
