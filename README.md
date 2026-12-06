@@ -28,7 +28,7 @@
 2. 假設拋送之資料為唯一正確之資料來源，且拋送資料之保存期間足以應對重新執行之需求。
 3. 假設拋送時依原交易日檔名重新拋送並覆蓋原始檔案，並且可直接依重新拋送之資料進行彙總，無須計算過去某一真實時間點之彙總。重送 D 檔後重跑 D，會一併重算已產出的 D+1、D+2 彙總。
 4. 假設拋送之交易資料不含未來之預約交易，並且除當日交易外，亦可能包含 D-1, D-2 之交易之補送或更正，並於每一日皆須輸出 D, D-1, D-2 日之交易彙總。
-5. 重跑之基準為資料日期 (拋檔日期)，對過去交易的更正，並不會影響過去之輸出結果，舉例來說，6/2 更正 6/1 的交易，此交易僅不會反映在 6/1 之輸出中。
+5. 重跑之基準為資料日期 (拋檔日期)，對過去交易的更正，並不會影響過去之輸出結果，舉例來說，6/2 對 6/1 交易的更正，只反映在 6/2 的輸出（6/1 的彙總），不回頭改 6/1 那次的輸出。
 6. 假設原始資料之資料順序，亦為每筆交易的實際寫入順序。
 7. 假設拋送之檔案必需有 transaction_id、customer_id、transaction_time、amount、status 共 5 個欄位，惟亦可能包含有其他欄位，如已知 currency 欄位亦應考慮進入後續處理，其餘欄位暫不考慮。針對各欄位資料之問題與假設，任一交易紀錄不符合下述欄位規則者為不完整或錯誤之交易紀錄，不納入統計：
     * **transaction_id**: 交易序號。長度固定為 7 之字串，格式必須為 "TXN" 加上 4 碼數字，transaction_id 是每一筆交易的唯一鍵值，每一筆新交易之交易序號數字部分單調遞增 (含交易成功與交易失敗)，不可為空，不考慮交易序號 TXN9999 後之情況。交易序號重複時，假設後寫入之交易是對先前交易之更正 (非沖銷)，所有欄位皆可更正。
@@ -38,6 +38,7 @@
     * **status**: 交易狀態。只能為 "SUCCESS" 交易成功、"PENDING" 交易等待中，或 "FAILED" 交易失敗，並假設交易狀態更新時會直接在同一個交易序號下更新。
     * **currency**: 交易幣別。若未提供，則預設交易幣別為新台幣 **TWD**。允許的幣別清單參考 https://www.cathaybk.com.tw/cathaybk/personal/product/deposit/currency-billboard/。
 8. 不考慮原始檔與 DB 之 housekeeping
+9. 假設來源系統於 00:00 準時拋檔，00:30 執行時檔案即已到齊，不等待檔案（不使用 Sensor）；檔案不存在即判定失敗並告警，待補檔後以 rerun 重新執行。
 
 
 ## 2. 環境與版本
@@ -87,6 +88,8 @@ validate_file → load_transactions → build_daily_summary
 - 輸出一行結構化 error log：`PIPELINE FAILED | run_id=... data_date=... file=... | 原因 | log=...`
 - 在 `pipeline_run_log` 寫入 `status = failed` 與錯誤訊息
 
+本作業不串接實際通知管道。正式環境可在 `on_failure_callback` 串接既有的 Email／Slack／Teams，或由監控系統監聽 `PIPELINE FAILED` 關鍵字觸發告警。檔案層級錯誤（檔案過小、無資料）重試無效，直接失敗不重試；其他錯誤重試 1 次。
+
 剔除比例超過 50% 時記 warning，DAG 不失敗。Log 路徑：`logs/daily_transactions/<run_id>/<task>_<次數>.log`（run_id 為 UTC 時間）。
 
 
@@ -102,6 +105,14 @@ docker compose exec airflow-scheduler airflow dags reserialize
 - `airflow-init` 會建立 Airflow metadata、登入帳號，並建好 `logs/`、`output/` 的寫入權限；`sql/init.sql` 建立 `warehouse` 的資料表。
 - `reserialize` 讓 Airflow 立刻載入 DAG，避免剛啟動時 backfill 找不到 DAG。
 - Airflow UI：http://localhost:8080（airflow / airflow）。
+
+### 每日排程
+
+```bash
+docker compose exec airflow-scheduler airflow dags unpause daily_transactions
+```
+
+DAG 預設為暫停，unpause 後每日 00:30（UTC+8）自動執行。
 
 ### 跑 06-01 ~ 06-05
 
