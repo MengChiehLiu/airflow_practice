@@ -1,0 +1,5 @@
+data_date,transaction_date,currency,transaction_count,total_amount
+2026-06-03,2026-06-01,TWD,4,2950.0
+2026-06-03,2026-06-02,TWD,2,1900.0
+2026-06-03,2026-06-03,TWD,3,2600.0
+2026-06-03,2026-06-03,USD,1,25.0

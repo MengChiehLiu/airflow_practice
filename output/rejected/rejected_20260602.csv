@@ -1,0 +1,2 @@
+transaction_id,customer_id,transaction_time,amount,status
+TXN0008,C006,2026-06-02 09:00:00,,SUCCESS

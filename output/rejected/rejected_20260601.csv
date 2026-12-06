@@ -1,0 +1,3 @@
+transaction_id,customer_id,transaction_time,amount,status
+TXN0004,,2026-06-01 12:15:00,300,SUCCESS
+TXN0005,C004,2026-06-01 13:00:00,-200,SUCCESS

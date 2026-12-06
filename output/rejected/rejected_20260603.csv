@@ -1,0 +1,2 @@
+transaction_id,customer_id,transaction_time,amount,status,currency
+TXN0014,C010,2026-13-03 10:00:00,350,SUCCESS,TWD
