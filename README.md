@@ -137,7 +137,7 @@ docker compose exec postgres psql -U airflow -d warehouse -c "SELECT * FROM dail
 預期結果（也可直接看 `output/summary/`）：
 
  data_date  | transaction_date | currency | transaction_count | total_amount 
-------------+------------------+----------+-------------------+--------------
+------------|------------------|----------|-------------------|--------------
  2026-06-01 | 2026-06-01       | TWD      |                 3 |      2500.00
  2026-06-02 | 2026-06-01       | TWD      |                 4 |      2950.00
  2026-06-02 | 2026-06-02       | TWD      |                 2 |      1800.00
@@ -145,20 +145,22 @@ docker compose exec postgres psql -U airflow -d warehouse -c "SELECT * FROM dail
  2026-06-03 | 2026-06-02       | TWD      |                 2 |      1900.00
  2026-06-03 | 2026-06-03       | TWD      |                 3 |      2600.00
  2026-06-03 | 2026-06-03       | USD      |                 1 |        25.00
+
 (7 rows)
 
 
 ```bash
-docker compose exec postgres psql -U airflow -d warehouse -c "SELECT data_date, status, loaded_rows, rejected_rows, error_message FROM pipeline_run_log ORDER BY 1"
+docker compose exec postgres psql -U airflow -d warehouse -c "SELECT data_date, status, loaded_rows, rejected_rows, error_message FROM pipeline_run_log ORDER BY data_date"
 ```
 
  data_date  | status  | loaded_rows | rejected_rows |                            error_message                            
-------------+---------+-------------+---------------+---------------------------------------------------------------------
+------------|---------|-------------|---------------|---------------------------------------------------------------------
  2026-06-01 | success |           4 |             2 | 
  2026-06-02 | success |           5 |             1 | 
  2026-06-03 | success |           5 |             1 | 
  2026-06-04 | failed  |             |               | validate_file: transactions_20260604.csv: no data rows after header
  2026-06-05 | failed  |             |               | validate_file: transactions_20260605.csv: file too small (5 bytes)
+
 (5 rows)
 
 
